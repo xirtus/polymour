@@ -20,9 +20,9 @@
 
 ---
 
-## ✨ Rendered Directly in Polymour
+## ✨ Rendered Directly on GPU in Polymour
 
-Every image below was procedurally generated and **CPU path-traced natively in Rust** using `crates/sex-3d` with AgX tonemapping and A-Trous denoising — zero external renderers, zero Python overhead.
+Every 1280×720 64-spp image below was procedurally generated and **GPU path-traced natively in Rust** using `crates/sex-3d/src/gpu` (`wgpu` Metal / Vulkan / DX12 + SexOS `sex-satin` Vulkan compute) with 3-pass GPU A-Trous wavelet denoising (~3.9–14 ms) and AgX tonemapping — hitting **334+ Mrays/s on Apple M5 Metal**.
 
 <table>
   <tr>
@@ -187,17 +187,14 @@ Grab the latest release from [**Releases**](https://github.com/xirtus/polymour/r
 ### Build & Run from Source
 
 ```sh
-# Run the full 338-test core suite (modeling, CAD, retopo, UV, physics, path tracer, MCP)
-cargo test --release -p sex-3d
+# Run the full 341-test core suite (CPU + GPU backends)
+cargo test --release -p sex-3d --features gpu-wgpu
 
-# Render a path-traced PNG directly from the Rust core
-cargo run --release -p sex-3d --example render_png -- out.png 64
+# Render 1280x720 64-spp showcase images on your GPU (Metal / Vulkan / DX12)
+cargo run --release -p sex-3d --features gpu-wgpu --example showcase_renders -- docs/media
 
-# Regenerate all 3 showcase renders above
-cargo run --release -p sex-3d --example showcase_renders -- docs/media
-
-# Launch the native Rust MCP server over stdio
-cargo run --release -p sex-3d --bin polymour-mcp
+# Launch the GPU-accelerated native Rust MCP server over stdio
+cargo run --release -p sex-3d --features gpu-wgpu --bin polymour-mcp
 ```
 
 ### Full GUI Suite (via [SexOS](https://github.com/Xaebia/sexos))

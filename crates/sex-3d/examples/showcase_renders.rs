@@ -4,6 +4,7 @@
 use sex_3d::{
     cad_sketch::{Constraint, Sketch, SketchPlane},
     fracture::{voronoi_fracture, FractureOptions, SeedDistribution},
+    gpu::GpuRenderer,
     modifiers::Modifier,
     primitives,
     procedural_sops::{curve_sweep, wrangle_mesh, VdbSdfGrid},
@@ -13,7 +14,7 @@ use sex_3d::{
 };
 use std::path::Path;
 
-fn save_render(scene: &Scene, path: &Path, width: u32, height: u32, samples: u32) {
+fn save_render(gpu: &GpuRenderer, scene: &Scene, path: &Path, width: u32, height: u32, samples: u32) {
     let settings = RenderSettings {
         width,
         height,
@@ -21,17 +22,20 @@ fn save_render(scene: &Scene, path: &Path, width: u32, height: u32, samples: u32
         denoise: true,
         ..Default::default()
     };
-    let t = std::time::Instant::now();
-    let r = render::render(scene, &settings);
+    let (img, report) = gpu.render_scene(scene, &settings);
     eprintln!(
-        "Rendered {} ({}x{}, {} spp) in {:.2?}",
+        "Rendered {} ({}x{}, {} spp) via {:?} in {:.1}ms (trace {:.1}ms, denoise {:.1}ms, {:.1} Mrays/s)",
         path.display(),
         width,
         height,
         samples,
-        t.elapsed()
+        report.backend,
+        report.total_ms,
+        report.trace_ms,
+        report.denoise_ms,
+        report.rays_per_sec / 1e6,
     );
-    let rgba = render::to_srgb8_with(&r.color, ViewTransform::AgX, 0.15);
+    let rgba = render::to_srgb8_with(&img, ViewTransform::AgX, 0.15);
     let f = std::fs::File::create(path).expect("create png");
     let mut enc = png::Encoder::new(std::io::BufWriter::new(f), width, height);
     enc.set_color(png::ColorType::Rgba);
@@ -231,19 +235,30 @@ fn main() {
     let dir = Path::new(&out_dir);
     std::fs::create_dir_all(dir).expect("create output dir");
 
-    save_render(&scene_pbr_studio(), &dir.join("showcase_pbr.png"), 800, 450, 32);
+    let gpu = GpuRenderer::auto();
+    eprintln!("Polymour GPU backend: {:?}", gpu.capabilities().backend);
+
+    let (w, h, spp) = if gpu.is_gpu_accelerated() {
+        (1280, 720, 64)
+    } else {
+        (800, 450, 32)
+    };
+
+    save_render(&gpu, &scene_pbr_studio(), &dir.join("showcase_pbr.png"), w, h, spp);
     save_render(
+        &gpu,
         &scene_voronoi_fracture(),
         &dir.join("showcase_fracture.png"),
-        800,
-        450,
-        32,
+        w,
+        h,
+        spp,
     );
     save_render(
+        &gpu,
         &scene_procedural_sops(),
         &dir.join("showcase_procedural.png"),
-        800,
-        450,
-        32,
+        w,
+        h,
+        spp,
     );
 }

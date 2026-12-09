@@ -60,6 +60,7 @@ pub mod procedural_sops;
 pub mod mcp;
 pub mod beyond;
 pub mod canvas_export;
+pub mod gpu;
 
 pub use math::{Aabb, Mat4, Quat, Vec2, Vec3};
 pub use mesh::{Face, HalfEdgeMesh, Mesh};

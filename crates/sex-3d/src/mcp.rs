@@ -822,8 +822,9 @@ impl McpServer {
             ..RenderSettings::default()
         };
 
-        let rendered = if self.scene.active_camera.is_some() {
-            render::render(&self.scene, &settings)
+        let gpu = crate::gpu::GpuRenderer::auto();
+        let (color, gpu_report) = if self.scene.active_camera.is_some() {
+            gpu.render_scene(&self.scene, &settings)
         } else {
             let mut temp = self.scene.clone();
             let bounds = temp.bounds();
@@ -833,18 +834,20 @@ impl McpServer {
             let cam_idx = temp.add_object(Object::new("_McpPreviewCamera", ObjectData::Camera(Camera::default())));
             temp.objects[cam_idx].transform = Transform::from_matrix(&Mat4::look_at(eye, target, Vec3::Z).inverse());
             temp.active_camera = Some(cam_idx);
-            render::render(&temp, &settings)
+            gpu.render_scene(&temp, &settings)
         };
 
-        let rgba = render::to_srgb8(&rendered.color);
-        let png_bytes = encode_rgba_png(rendered.color.width, rendered.color.height, &rgba)
+        let rgba = render::to_srgb8(&color);
+        let png_bytes = encode_rgba_png(color.width, color.height, &rgba)
             .map_err(|e| (ERR_INTERNAL, format!("PNG encode failed: {e}")))?;
         let b64 = base64::engine::general_purpose::STANDARD.encode(&png_bytes);
 
         let meta = json!({
-            "width": rendered.color.width,
-            "height": rendered.color.height,
+            "width": color.width,
+            "height": color.height,
             "samples": samples,
+            "backend": format!("{:?}", gpu_report.backend),
+            "render_ms": gpu_report.total_ms,
             "png_bytes": png_bytes.len(),
         });
 
