@@ -1275,7 +1275,7 @@ pub fn export(scene: &Scene) -> Vec<u8> {
         .with(leaf("FBXVersion", Prop::I32(7400)))
         .with(leaf("EncryptionType", Prop::I32(0)))
         .with(Node::new("CreationTimeStamp", vec![]).with(leaf("Version", Prop::I32(1000))).with(leaf("Year", Prop::I32(1970))).with(leaf("Month", Prop::I32(1))).with(leaf("Day", Prop::I32(1))).with(leaf("Hour", Prop::I32(10))).with(leaf("Minute", Prop::I32(0))).with(leaf("Second", Prop::I32(0))).with(leaf("Millisecond", Prop::I32(0))))
-        .with(leaf("Creator", s("Polyamour (SexOS) FBX 7.4 writer")));
+        .with(leaf("Creator", s("Polymour (SexOS) FBX 7.4 writer")));
     let fps = if scene.fps > 0.0 { scene.fps as f64 } else { 24.0 };
     let ticks = |f: i32| Prop::I64((f as f64 / fps * 46_186_158_000.0) as i64);
     let gs = Node::new("GlobalSettings", vec![]).with(leaf("Version", Prop::I32(1000))).with(props70(vec![
@@ -1307,7 +1307,7 @@ pub fn export(scene: &Scene) -> Vec<u8> {
         header,
         leaf("FileId", tree::file_id()),
         leaf("CreationTime", s("1970-01-01 10:00:00:000")),
-        leaf("Creator", s("Polyamour (SexOS) FBX 7.4 writer")),
+        leaf("Creator", s("Polymour (SexOS) FBX 7.4 writer")),
         gs,
         documents,
         Node::new("References", vec![]),

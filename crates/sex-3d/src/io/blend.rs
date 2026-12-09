@@ -131,7 +131,7 @@
 //!   a `ModifierData modifier` header (`next`, `type`, `mode`, `name`); the
 //!   block's SDNA struct name says which type it is. Field names and flag
 //!   bits are those of Blender's `DNA_modifier_types.h` (GPL-2+); types
-//!   Polyamour has no equivalent for are skipped, as are entries switched off
+//!   Polymour has no equivalent for are skipped, as are entries switched off
 //!   in the viewport (`mode` bit 0 clear).
 //!
 //! - Vertex groups: names from `Mesh.vertex_group_names` (3.0+) or
@@ -1448,7 +1448,7 @@ fn fcurve(f: &BlendFile<'_>, fc: &View<'_, '_>) -> Option<BlendFCurve> {
 /// The object's modifier stack (`Object.modifiers`, a ListBase of
 /// `*ModifierData` structs, each starting with a `ModifierData modifier`
 /// header). Stack entries switched off in the viewport (`mode` bit 0) and
-/// types Polyamour lacks are skipped.
+/// types Polymour lacks are skipped.
 fn modifiers(f: &BlendFile<'_>, ob: &View<'_, '_>, groups: &[String]) -> Vec<Modifier> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();

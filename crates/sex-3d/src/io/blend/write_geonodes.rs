@@ -262,7 +262,7 @@ impl W {
             }
             "GeometryNodeCaptureAttribute" => {
                 // 4.2: one item per captured value (`Value_<identifier>`
-                // sockets; Polyamour's first value is `Value`, identifier 0).
+                // sockets; Polymour's first value is `Value`, identifier 0).
                 let items: Vec<(i64, &Socket)> = n.inputs.iter().filter(|s| s.identifier == "Value" || item_id(s).is_some()).map(|s| (item_id(s).unwrap_or(0), s)).collect();
                 let recs: Vec<Rec> = items
                     .iter()

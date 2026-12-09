@@ -372,7 +372,7 @@ fn export(scene: &Scene, ascii: bool) -> Vec<u8> {
     let any_uv = m.faces.iter().any(|f| !f.uvs.is_empty());
     let wide = m.faces.iter().any(|f| f.verts.len() > 255);
     let count_t = if wide { "uint" } else { "uchar" };
-    let mut header = format!("ply\nformat {} 1.0\ncomment Polyamour\n", if ascii { "ascii" } else { "binary_little_endian" });
+    let mut header = format!("ply\nformat {} 1.0\ncomment Polymour\n", if ascii { "ascii" } else { "binary_little_endian" });
     header += &format!("element vertex {}\nproperty float x\nproperty float y\nproperty float z\n", m.positions.len());
     header += &format!("element face {}\nproperty list {count_t} uint vertex_indices\n", m.faces.len());
     if any_uv {

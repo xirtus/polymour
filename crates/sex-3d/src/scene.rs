@@ -693,7 +693,7 @@ impl Scene {
         Scene::default()
     }
 
-    /// The scene a new Polyamour file opens with: a cube, a light and a camera.
+    /// The scene a new Polymour file opens with: a cube, a light and a camera.
     pub fn startup() -> Scene {
         let mut s = Scene::new();
         let mat = s.add_material(Material::default());

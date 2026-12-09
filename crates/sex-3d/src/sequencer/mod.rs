@@ -232,11 +232,11 @@ pub enum StripKind {
     Color { color: [f32; 3] },
     /// An image or an image sequence (one file per frame).
     Image { directory: String, files: Vec<String> },
-    /// Video: no decoder is linked into Polyamour yet, the strip draws a placeholder.
+    /// Video: no decoder is linked into Polymour yet, the strip draws a placeholder.
     Movie { path: String },
     /// Audio: WAV files are read for their length and waveform.
     Sound { path: String, volume: f32, pan: f32, waveform: Vec<f32> },
-    /// The scene seen through its camera (Polyamour has one scene).
+    /// The scene seen through its camera (Polymour has one scene).
     Scene { scene: String, camera: String },
     Text(TextStrip),
     Adjustment,

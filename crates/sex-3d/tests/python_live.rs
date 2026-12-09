@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The live Python channel end to end: a real python3 kernel
-//! (apps/polyamour/python/polyamour/kernel.py) driving a Scene through
+//! (apps/polymour/python/polymour/kernel.py) driving a Scene through
 //! script::live. Skipped when the host has no python3.
 use sex_3d::math::{Quat, Vec3};
 use sex_3d::modifiers::Modifier;
@@ -372,7 +372,7 @@ print(len(s2.verts), len(s2.faces))
 fn live_addon_operator_panel_and_handlers() {
     let Some(mut k) = kernel() else { return };
     let mut s = Scene::startup();
-    let dir = std::env::temp_dir().join(format!("polyamour-addons-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("polymour-addons-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("stack_tools.py"),
@@ -458,7 +458,7 @@ def unregister():
     assert_eq!(j["addons"][0]["name"], "Stack Tools");
     assert_eq!(j["addons"][0]["version"], "1.2");
     call(&mut k, &mut s, "addon_enable", &["stack_tools"]);
-    // Polyamour hears about the classes (F3 search lists the operator).
+    // Polymour hears about the classes (F3 search lists the operator).
     let reg = &k.session.bpy.registry;
     assert!(reg.iter().any(|r| r.kind == "operator" && r.idname == "object.stack_copies"));
     assert!(reg.iter().any(|r| r.kind == "panel" && r.idname == "VIEW3D_PT_stack" && r.attrs.iter().any(|(k, v)| k == "category" && v == "Stack")));
@@ -577,7 +577,7 @@ assert near(loc, (0.2, 0.3, 0)) and i == 0 and near(dist, 5) and near(abs(nrm.z)
 # noise: the live value (the shader nodes' Rust noise) equals the local port
 from mathutils import noise as N
 live = [N.noise((x * 0.37, 1.1, -0.4)) for x in range(5)]
-import polyamour.polyops as P
+import polymour.polyops as P
 saved, P.channel.live = P.channel.live, False
 local = [N.noise((x * 0.37, 1.1, -0.4)) for x in range(5)]
 P.channel.live = saved
@@ -592,7 +592,7 @@ print('ok')
 fn live_old_examples_still_run() {
     let Some(mut k) = kernel() else { return };
     let mut s = Scene::startup();
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/polyamour/python/examples");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/polymour/python/examples");
     let src = std::fs::read_to_string(dir.join("spiral_staircase.py")).unwrap();
     let r = call(&mut k, &mut s, "exec", &["spiral_staircase.py", &src]);
     assert!(r.text().contains("staircase: 32 objects"), "{}", r.text());

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Physics: Blender's simulation systems for Polyamour.
+//! Physics: Blender's simulation systems for Polymour.
 //!
 //! * [`settings`]: every setting with Blender's names, defaults and panels
 //!   ([`props`] turns them into UI panels, polyops options and signatures).
@@ -33,6 +33,7 @@ pub mod particles;
 pub mod props;
 pub mod rigid;
 pub mod settings;
+pub mod whitewater;
 
 use crate::mesh::Mesh;
 use crate::modifiers::{EvalContext, Modifier};

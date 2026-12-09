@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! polyops: every command, errors and quoting, the scene text round trip, and
-//! the Python `polyamour`/`bpy` package end to end on the host's python3.
+//! the Python `polymour`/`bpy` package end to end on the host's python3.
 use sex_3d::math::{Quat, Vec3};
 use sex_3d::modifiers::Modifier;
 use sex_3d::scene::{LightKind, ObjectData, Scene};
@@ -547,7 +547,7 @@ fn python() -> Option<&'static str> {
 }
 
 fn package_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/polyamour/python")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/polymour/python")
 }
 
 fn tmp(name: &str) -> PathBuf {

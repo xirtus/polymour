@@ -13,7 +13,7 @@ fn main() {
             (io::import(&bytes, io::Format::from_path(inp).unwrap(), &resolve).expect("import"), out.clone(), rest)
         }
         [out, rest @ ..] => (demo_scene(), out.clone(), rest),
-        [] => (demo_scene(), "polyamour.png".to_string(), &[][..]),
+        [] => (demo_scene(), "polymour.png".to_string(), &[][..]),
     };
     let samples = rest.first().and_then(|s| s.parse().ok()).unwrap_or(64);
     let settings = render::RenderSettings { width: 960, height: 540, samples, denoise: true, ..Default::default() };

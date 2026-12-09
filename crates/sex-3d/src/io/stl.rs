@@ -132,7 +132,8 @@ pub fn export_binary(scene: &Scene) -> Vec<u8> {
     let mut out = Vec::with_capacity(84 + 50 * count);
     // Must not start with "solid", or naive readers take it for ASCII.
     let mut header = [b' '; 80];
-    header[..20].copy_from_slice(b"Polyamour binary STL");
+    let tag = b"Polymour binary STL";
+    header[..tag.len()].copy_from_slice(tag);
     out.extend_from_slice(&header);
     out.extend_from_slice(&(count as u32).to_le_bytes());
     for (w, ts) in meshes.iter().zip(&tris) {

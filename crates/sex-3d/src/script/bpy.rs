@@ -8,7 +8,7 @@
 //! the Python side tells JSON from tokens by that mark). Reads never change
 //! the scene, so the Python side caches them until its next write.
 //!
-//! The state that Blender keeps in places Polyamour's [`Scene`] has no field
+//! The state that Blender keeps in places Polymour's [`Scene`] has no field
 //! for (the object mode, mesh element selection, actions, render settings,
 //! rotation modes, registered classes) lives in [`State`], owned by the
 //! [`Session`]. A host (the app) copies its own versions in and out around
@@ -286,7 +286,7 @@ impl Registered {
     }
 }
 
-/// What Blender keeps outside Polyamour's scene.
+/// What Blender keeps outside Polymour's scene.
 #[derive(Clone, Debug, PartialEq)]
 pub struct State {
     /// `OBJECT`, `EDIT`, `POSE`, `SCULPT`, `VERTEX_PAINT`, `WEIGHT_PAINT`, `TEXTURE_PAINT`.
@@ -1532,7 +1532,7 @@ impl Session {
                     return Ok(None);
                 }
                 let t = cmd.arg(2, "a material or none")?.clone();
-                // Polyamour's slots always hold a material: an empty slot gets a stand-in.
+                // Polymour's slots always hold a material: an empty slot gets a stand-in.
                 let mi = if t.is_word("none") {
                     match scene.materials.iter().position(|m| m.name == "Material") {
                         Some(x) => x,
@@ -1644,7 +1644,7 @@ impl Session {
             "mesh" => {
                 let mi = self.mesh(scene, t)?;
                 if scene.objects.iter().any(|o| matches!(o.data, ObjectData::Mesh(x) if x == mi)) {
-                    // Blender unlinks the users too; Polyamour removes those objects.
+                    // Blender unlinks the users too; Polymour removes those objects.
                     let users: Vec<usize> = scene.objects.iter().enumerate().filter(|(_, o)| matches!(o.data, ObjectData::Mesh(x) if x == mi)).map(|(i, _)| i).collect();
                     for &u in users.iter().rev() {
                         scene.remove_object(u);
@@ -2468,7 +2468,7 @@ impl Session {
                             let world = scene.world_matrix(c);
                             scene.objects[c].parent = Some(a);
                             scene.objects[c].parent_type = crate::scene::ParentType::Object;
-                            // Blender's Ctrl+P keeps the world transform (parent inverse); Polyamour
+                            // Blender's Ctrl+P keeps the world transform (parent inverse); Polymour
                             // has no parent inverse, so the local transform absorbs it.
                             let _ = keep;
                             scene.objects[c].transform = Transform::from_matrix(&(scene.world_matrix(a).inverse() * world));
@@ -2886,7 +2886,7 @@ impl Session {
             }
             "wm.save_mainfile" | "wm.save_as_mainfile" => {
                 if path.is_empty() {
-                    return Err("save_mainfile needs filepath= (Polyamour scripts have no open file path)".into());
+                    return Err("save_mainfile needs filepath= (Polymour scripts have no open file path)".into());
                 }
                 // A `.blend` name writes a .blend file, anything else polyops.
                 let bytes = if path.to_ascii_lowercase().ends_with(".blend") {

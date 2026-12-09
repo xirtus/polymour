@@ -699,7 +699,7 @@ fn ellipse(c: Vec3, rx: f32, rz: f32, n: usize, a0: f32, a1: f32) -> Vec<Vec3> {
         .collect()
 }
 
-/// Add > Grease Pencil > Cat Head: Polyamour's own sample character, a
+/// Add > Grease Pencil > Cat Head: Polymour's own sample character, a
 /// friendly cat face with ears, eyes, nose, whiskers and a fill, on the
 /// "Lines" and "Fills" layers.
 pub fn sample_cat() -> GreasePencil {

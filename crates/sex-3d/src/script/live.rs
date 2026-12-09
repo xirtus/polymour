@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The live channel: a long-running Python process (the *kernel*,
-//! `apps/polyamour/python/polyamour/kernel.py`) that runs scripts, console
-//! lines, add-on code, panel `draw()`s and handlers, and asks Polyamour for
+//! `apps/polymour/python/polymour/kernel.py`) that runs scripts, console
+//! lines, add-on code, panel `draw()`s and handlers, and asks Polymour for
 //! everything it reads or changes with polyops requests, one line each way.
 //!
 //! ```text
@@ -35,7 +35,7 @@
 //!
 //! The transport is any [`Wire`]: on a host, pipes to a `python3` child. On
 //! SexOS `std::process` has no pipes yet, so [`Kernel::spawn`] fails with
-//! `Unsupported` there and Polyamour falls back to the one-way batch path.
+//! `Unsupported` there and Polymour falls back to the one-way batch path.
 use super::{quote, tokenize, Scene, ScriptError, Session};
 /// The JSON values calls answer with, for callers without their own copy.
 pub use serde_json as json;
@@ -100,7 +100,7 @@ impl Drop for PipeWire {
 #[derive(Clone, Debug)]
 pub struct KernelConfig {
     pub program: String,
-    /// Folders put first on `sys.path` (the folder holding `polyamour`, `bpy`...).
+    /// Folders put first on `sys.path` (the folder holding `polymour`, `bpy`...).
     pub paths: Vec<String>,
     /// Add-on folder scanned by `addons`.
     pub addons: Option<String>,
@@ -110,8 +110,8 @@ pub struct KernelConfig {
 impl KernelConfig {
     /// `python3` with the package from this source tree (host builds, tests).
     pub fn host() -> KernelConfig {
-        let pkg = std::env::var("POLYAMOUR_PYTHON_PATH").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/polyamour/python").to_string());
-        KernelConfig { program: std::env::var("POLYAMOUR_PYTHON").unwrap_or_else(|_| "python3".into()), paths: vec![pkg], addons: None, env: Vec::new() }
+        let pkg = std::env::var("POLYMOUR_PYTHON_PATH").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/polymour/python").to_string());
+        KernelConfig { program: std::env::var("POLYMOUR_PYTHON").unwrap_or_else(|_| "python3".into()), paths: vec![pkg], addons: None, env: Vec::new() }
     }
 }
 
@@ -205,11 +205,11 @@ impl Kernel {
         // One line: SexOS passes a run's arguments as a single line.
         let mut boot = String::from("import sys;sys.path[:0]=");
         boot += &format!("{:?}", cfg.paths);
-        boot += ";import polyamour.kernel as k;k.main()";
+        boot += ";import polymour.kernel as k;k.main()";
         let mut cmd = Command::new(&cfg.program);
-        cmd.arg("-u").arg("-I").arg("-c").arg(&boot).env("POLYAMOUR_LIVE", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        cmd.arg("-u").arg("-I").arg("-c").arg(&boot).env("POLYMOUR_LIVE", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         if let Some(a) = &cfg.addons {
-            cmd.env("POLYAMOUR_ADDONS", a);
+            cmd.env("POLYMOUR_ADDONS", a);
         }
         for (k, v) in &cfg.env {
             cmd.env(k, v);
@@ -392,7 +392,7 @@ pub fn run_script(scene: &mut Scene, name: &str, source: &str) -> io::Result<Cal
 
 /// The one-way fallback where programs cannot be connected by pipes (SexOS
 /// today): Python runs the script on its own, writes the commands to a file,
-/// and Polyamour applies them when the process has ended. Requests get no
+/// and Polymour applies them when the process has ended. Requests get no
 /// replies, so reads come from a snapshot taken before the run: the names
 /// (`ids`), the scene settings, the operator list and every object and
 /// material dump, as they were when the script started.
@@ -448,7 +448,7 @@ pub fn batch_snapshot(scene: &Scene) -> String {
 /// SCRIPT [SCRIPT-ARGS...]. `paths` go in front of `sys.path` (empty on SexOS,
 /// where the package is frozen into `python`).
 pub fn batch_boot(paths: &[String]) -> String {
-    format!("import sys;sys.path[:0]={paths:?};from polyamour import polyops;polyops.run_batch(sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4:])")
+    format!("import sys;sys.path[:0]={paths:?};from polymour import polyops;polyops.run_batch(sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4:])")
 }
 
 /// A `Command` for a batch run of `script` (see [`batch_snapshot`]).

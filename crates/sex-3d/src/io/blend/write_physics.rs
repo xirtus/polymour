@@ -209,7 +209,7 @@ impl W {
     /// `Object.soft` and the soft body flags in `Object.softflag`.
     pub(super) fn soft_body(&mut self, ob: &mut Rec, s: &SoftBodySettings, ids: &Ids) {
         let mut r = self.rec("SoftBody");
-        // sbNew's values for what Polyamour does not hold.
+        // sbNew's values for what Polymour does not hold.
         for (k, v) in [("grav", 9.8), ("rklimit", 0.1), ("shearstiff", 1.0), ("physics_speed", 1.0)] {
             self.f(&mut r, k, &[v]);
         }
@@ -575,7 +575,7 @@ fn constraint_type(v: i64) -> ConstraintType {
     }
 }
 
-/// `FluidDomainSettings.flags` bits Polyamour keeps (FLUID_DOMAIN_USE_*).
+/// `FluidDomainSettings.flags` bits Polymour keeps (FLUID_DOMAIN_USE_*).
 pub(super) const DOMAIN_FLAGS: [(i64, &str); 10] = [
     (1 << 2, "use_dissolve_smoke"),
     (1 << 3, "use_dissolve_smoke_log"),

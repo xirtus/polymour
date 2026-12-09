@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! sex-3d: the core of Polyamour, SexOS's native 3D suite.
+//! sex-3d: the core of Polymour, SexOS's native 3D suite.
 //!
 //! Plain Rust, no OS calls, so everything here is tested on the host and runs
 //! unchanged inside SexOS std programs. Layout:
@@ -13,7 +13,7 @@
 //! - [`ops2`]: more edit-mode operators (dissolve, subdivide, rip, fills, spin, hull, ...).
 //! - [`render`]: the CPU path tracer.
 //! - [`io`]: glTF 2.0, OBJ, STL, PLY and .blend files.
-//! - [`script`]: the text command language the Python `polyamour` module speaks.
+//! - [`script`]: the text command language the Python `polymour` module speaks.
 //! - [`uv`]: UV unwrapping (seams, ABF++/LSCM, projections, packing) and UV editing.
 //! - [`armature`]: armatures, bones, poses and armature deformation (LBS/DQS, auto weights).
 //! - [`constraints`]: object and bone constraints, IK and pose evaluation.
@@ -33,6 +33,7 @@ pub mod nodes;
 pub mod ops;
 pub mod ops2;
 pub mod render;
+pub mod pool;
 pub mod io;
 pub mod script;
 pub mod uv;
@@ -49,6 +50,16 @@ pub mod sequencer;
 pub mod props;
 pub mod print_prep;
 pub mod photo_to_mesh;
+pub mod hard_surface;
+pub mod cad_sketch;
+pub mod retopo;
+pub mod uv_pro;
+pub mod paint_layers;
+pub mod fracture;
+pub mod procedural_sops;
+pub mod mcp;
+pub mod beyond;
+pub mod canvas_export;
 
 pub use math::{Aabb, Mat4, Quat, Vec2, Vec3};
 pub use mesh::{Face, HalfEdgeMesh, Mesh};

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Shader node evaluation for the path tracer, Polyamour's equivalent of
+//! Shader node evaluation for the path tracer, Polymour's equivalent of
 //! Cycles' SVM.
 //!
 //! **Compiling** ([`compile_material`], [`compile_world`]): when a scene is

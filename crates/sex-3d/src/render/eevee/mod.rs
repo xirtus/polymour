@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! "EEVEE": a deferred CPU rasterizer that shades the material node trees
-//! per pixel, Polyamour's real-time render engine (Material Preview,
+//! per pixel, Polymour's real-time render engine (Material Preview,
 //! Rendered shading with the EEVEE engine, and F12).
 //!
 //! One *sample* of a frame:

@@ -466,7 +466,7 @@ fn modifier_stacks_import() {
         w.put(mods[3], "DATA", "SubsurfModifierData", 1, b);
         let b = w.inst("SimpleDeformModifierData", &with(4, 1., vec![("factor", n(0.5)), ("limit", nv(&[0.25, 0.75])), ("mode", n(2.)), ("deform_axis", n(0.)), ("axis", n(4.))]));
         w.put(mods[4], "DATA", "SimpleDeformModifierData", 1, b);
-        // A type Polyamour does not have: skipped.
+        // A type Polymour does not have: skipped.
         let b = w.inst("NoiseModifierData", &with(5, 3., vec![]));
         w.put(mods[5], "DATA", "NoiseModifierData", 1, b);
         let scene = import_blend(&w.finish()).unwrap();

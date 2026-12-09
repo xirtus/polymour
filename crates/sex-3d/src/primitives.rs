@@ -186,7 +186,7 @@ pub fn torus(major_segments: u32, minor_segments: u32, major_radius: f32, minor_
     m
 }
 
-/// Polyamour's own low-poly monkey head (an original design built from the
+/// Polymour's own low-poly monkey head (an original design built from the
 /// primitives above, not Blender's Suzanne): a rounded skull, a muzzle,
 /// two disc ears, two eyes and a brow ridge, each a closed shell. Faces -Y
 /// like Blender's front view, about two units wide.

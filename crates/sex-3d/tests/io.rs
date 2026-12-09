@@ -259,7 +259,7 @@ fn obj_round_trip_startup_with_materials_and_texture() {
     let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, ["scene.obj", "scene.mtl", "scene_checker.png"]);
     let main = files[0].1.clone();
-    assert!(String::from_utf8_lossy(&main).starts_with("# Polyamour OBJ\nmtllib scene.mtl\n"));
+    assert!(String::from_utf8_lossy(&main).starts_with("# Polymour OBJ\nmtllib scene.mtl\n"));
     let lookup: Vec<(&str, Vec<u8>)> = files.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
     let back = import(&main, Format::Obj, &resolver(&lookup)).unwrap();
     assert_eq!(back.objects.len(), 2, "cube and sphere; light and camera are not OBJ data");

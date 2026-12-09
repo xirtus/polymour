@@ -1272,7 +1272,7 @@ pub fn export(scene: &Scene, binary: bool) -> Result<Vec<u8>, IoError> {
     let roots: Vec<usize> = (0..scene.objects.len()).filter(|&i| parents[i].is_none()).collect();
 
     let mut doc = json!({
-        "asset": { "version": "2.0", "generator": "Polyamour (SexOS)" },
+        "asset": { "version": "2.0", "generator": "Polymour (SexOS)" },
         "scene": 0,
         "scenes": [{ "name": scene.name, "nodes": roots }],
         "nodes": nodes,

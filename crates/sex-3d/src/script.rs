@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! polyops: the line-based text command language that Polyamour's Python API
-//! (`apps/polyamour/python/polyamour`) speaks, and the scene text format.
+//! polyops: the line-based text command language that Polymour's Python API
+//! (`apps/polymour/python/polymour`) speaks, and the scene text format.
 //!
-//! A Python script cannot link into the Polyamour process, so the `polyamour`
-//! (and `bpy`) package turns API calls into polyops lines; Polyamour starts
+//! A Python script cannot link into the Polymour process, so the `polymour`
+//! (and `bpy`) package turns API calls into polyops lines; Polymour starts
 //! `python` with the script, reads the stream (a file today, an IPC channel
 //! later) and executes it here against a [`Scene`]. The full description is in
-//! `docs/handoff/POLYAMOUR_PYTHON_2026_11_14.md`; in short:
+//! `docs/handoff/POLYMOUR_PYTHON_2026_11_14.md`; in short:
 //!
 //! * UTF-8 lines. The first line that is not blank or a comment is `polyops 1`.
 //!   A token starting with `#` (unquoted) ends the line as a comment.
@@ -177,7 +177,7 @@ pub struct AddonProp {
 }
 
 /// Declarative operator/add-on panel registered via `ui_panel` and `ui_prop`,
-/// rendered natively by Polyamour's 3D View Sidebar without widget FFI.
+/// rendered natively by Polymour's 3D View Sidebar without widget FFI.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AddonPanel {
     pub id: String,
@@ -728,7 +728,7 @@ impl Session {
                 _ => return Err("expected 'polyops 1'".into()),
             };
             if v == 0 || v > VERSION {
-                return Err(format!("polyops version {v} is not supported (this Polyamour reads version {VERSION})"));
+                return Err(format!("polyops version {v} is not supported (this Polymour reads version {VERSION})"));
             }
             self.header = true;
             self.report.version = v;
@@ -2547,7 +2547,7 @@ fn node_value(t: &Token) -> crate::nodes::Value {
 pub fn scene_to_polyops(scene: &Scene) -> String {
     let mut o = String::new();
     let _ = writeln!(o, "polyops {VERSION}");
-    let _ = writeln!(o, "# Polyamour scene: {} objects, {} meshes, {} materials", scene.objects.len(), scene.meshes.len(), scene.materials.len());
+    let _ = writeln!(o, "# Polymour scene: {} objects, {} meshes, {} materials", scene.objects.len(), scene.meshes.len(), scene.materials.len());
     let _ = writeln!(o, "scene name={} frame_start={} frame_end={} fps={}", quote(&scene.name), scene.frame_start, scene.frame_end, fmt_f(scene.fps));
     let w = &scene.world;
     let _ = writeln!(o, "world color={} strength={}{}", fmt_list(&w.color.to_array()), fmt_f(w.strength), volume_opts(&w.volume));

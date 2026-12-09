@@ -48,7 +48,7 @@
 //!   auto-clamped ones placed here (Blender recomputes them on the next edit).
 //! - `Image` IDs with their pixels packed as PNG.
 //! - The modifier stack (`write_rig.rs`, `write_physics.rs`): every
-//!   Polyamour modifier but Multires as its `*ModifierData`, the Nodes
+//!   Polymour modifier but Multires as its `*ModifierData`, the Nodes
 //!   modifier with its geometry node group and an `IDProperty` group of
 //!   input values; object and pose-bone constraints (`bConstraint` and the
 //!   type's data struct); shape keys (`Key` ID with `KeyBlock`s); vertex

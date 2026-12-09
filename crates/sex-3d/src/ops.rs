@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Destructive modelling operations on a mesh: what Polyamour's edit mode
+//! Destructive modelling operations on a mesh: what Polymour's edit mode
 //! runs on the selected faces, edges or vertices.
 //!
 //! Every operation edits the [`Mesh`] in place and keeps it valid: faces stay

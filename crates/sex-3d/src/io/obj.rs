@@ -305,7 +305,7 @@ fn material_names(scene: &Scene) -> Vec<String> {
 /// Write the OBJ text. With `mtllib`, a `mtllib` line references that file.
 pub fn export(scene: &Scene, mtllib: Option<&str>) -> Vec<u8> {
     let names = material_names(scene);
-    let mut out = String::from("# Polyamour OBJ\n");
+    let mut out = String::from("# Polymour OBJ\n");
     if let Some(lib) = mtllib {
         let _ = writeln!(out, "mtllib {lib}");
     }
@@ -405,7 +405,7 @@ pub fn export_files(scene: &Scene, stem: &str) -> Vec<(String, Vec<u8>)> {
     let names = material_names(scene);
     let mut textures: Vec<(String, Vec<u8>)> = Vec::new();
     let mut texture_file: HashMap<usize, String> = HashMap::new();
-    let mut mtl = String::from("# Polyamour MTL\n");
+    let mut mtl = String::from("# Polymour MTL\n");
     for (m, name) in scene.materials.iter().zip(&names) {
         let _ = writeln!(mtl, "\nnewmtl {name}");
         let [r, g, b, a] = m.base_color;
