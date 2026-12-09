@@ -67,12 +67,17 @@ impl Default for McpServerConfig {
 pub struct McpServer {
     pub scene: Scene,
     pub config: McpServerConfig,
+    pub tx_log: crate::quad_preview::SceneTransactionLog,
 }
 
 impl McpServer {
     /// Create a server wrapping `scene` with default configuration.
     pub fn new(scene: Scene) -> Self {
-        Self { scene, config: McpServerConfig::default() }
+        Self {
+            scene,
+            config: McpServerConfig::default(),
+            tx_log: crate::quad_preview::SceneTransactionLog::new(),
+        }
     }
 
     /// Create a server initialized with Polymour's default startup scene.
@@ -82,7 +87,11 @@ impl McpServer {
 
     /// Create a server with explicit configuration.
     pub fn with_config(scene: Scene, config: McpServerConfig) -> Self {
-        Self { scene, config }
+        Self {
+            scene,
+            config,
+            tx_log: crate::quad_preview::SceneTransactionLog::new(),
+        }
     }
 
     /// Immutable access to the live scene.
@@ -262,6 +271,11 @@ impl McpServer {
             "uv_auto_atlas" => self.tool_uv_auto_atlas(args),
             "wrangle_mesh" => self.tool_wrangle_mesh(args),
             "export_canvas_html" => self.tool_export_canvas_html(args),
+            "eval_pipe" => self.tool_eval_pipe(args),
+            "cad_inspect" => self.tool_cad_inspect(args),
+            "tx" => self.tool_tx(args),
+            "quad_preview" => self.tool_quad_preview(args),
+            "export_cad" => self.tool_export_cad(args),
             _ => Err((ERR_INVALID_PARAMS, format!("Unknown tool: {name}"))),
         }
     }
@@ -1136,6 +1150,216 @@ impl McpServer {
             Ok(tool_text_ok(json!({ "bytes": html.len(), "html": html })))
         }
     }
+
+    fn tool_eval_pipe(&mut self, args: &Value) -> Result<Value, (i64, String)> {
+        let script = args
+            .get("script")
+            .and_then(Value::as_str)
+            .ok_or_else(|| (ERR_INVALID_PARAMS, "Missing required string parameter \"script\"".to_string()))?;
+        let lint = args.get("lint").and_then(Value::as_bool).unwrap_or(true);
+        let with_quad = args.get("quad_preview").and_then(Value::as_bool).unwrap_or(false);
+
+        let res = match crate::pipe_dsl::eval_pipe(script) {
+            Ok(r) => r,
+            Err(e) => return Ok(tool_text_err(&format!("Pipe DSL error: {e}"))),
+        };
+        self.scene = res.scene;
+        let warnings: Vec<Value> = if lint {
+            crate::cad_inspect::craftsmanship_lint(&self.scene, 0.01)
+                .into_iter()
+                .map(|w| json!({ "kind": format!("{:?}", w.kind), "message": w.message }))
+                .collect()
+        } else {
+            Vec::new()
+        };
+
+        let mut summary = json!({
+            "unit": res.unit,
+            "parts": res.parts,
+            "queries": res.queries,
+            "eval_ms": res.eval_ms,
+        });
+        if !warnings.is_empty() {
+            summary["warnings"] = Value::Array(warnings);
+        }
+
+        if with_quad {
+            let png = crate::quad_preview::render_quad_png(&self.scene, 640, 480);
+            let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+            Ok(json!({
+                "content": [
+                    { "type": "image", "data": b64, "mimeType": "image/png" },
+                    { "type": "text", "text": summary.to_string() }
+                ],
+                "isError": false
+            }))
+        } else {
+            Ok(tool_text_ok(summary))
+        }
+    }
+
+    fn tool_cad_inspect(&self, args: &Value) -> Result<Value, (i64, String)> {
+        let mut out = serde_json::Map::new();
+        if let Some(name) = args.get("part").and_then(Value::as_str) {
+            let obj_idx = self
+                .scene
+                .find_object(name)
+                .ok_or_else(|| (ERR_INVALID_PARAMS, format!("Object not found: {name}")))?;
+            let mesh_idx = match self.scene.objects[obj_idx].data {
+                ObjectData::Mesh(idx) => idx,
+                _ => return Ok(tool_text_err(&format!("Object '{name}' is not a mesh"))),
+            };
+            let facts = crate::cad_inspect::extract_cad_facts(&self.scene.meshes[mesh_idx], name);
+            out.insert("facts".into(), facts.to_compact_json());
+            if let Some(z) = args.get("section_z").and_then(Value::as_f64) {
+                let sec = crate::cad_inspect::slice_section(&self.scene.meshes[mesh_idx], z as f32);
+                out.insert(
+                    "section".into(),
+                    json!({
+                        "z": z,
+                        "net_area": sec.net_area,
+                        "perimeter": sec.total_perimeter,
+                        "outer_loops": sec.outer_count,
+                        "hole_loops": sec.hole_count,
+                    }),
+                );
+            }
+        }
+        if args.get("contacts").and_then(Value::as_bool).unwrap_or(false) {
+            let graph = crate::cad_inspect::build_assembly_contact_graph(&self.scene, 1e-3, 0.05);
+            let pairs: Vec<Value> = graph
+                .contacts
+                .iter()
+                .map(|c| {
+                    json!({
+                        "a": c.object_a,
+                        "b": c.object_b,
+                        "relation": format!("{:?}", c.relation),
+                        "clearance": c.clearance,
+                    })
+                })
+                .collect();
+            out.insert("contacts".into(), Value::Array(pairs));
+        }
+        if args.get("lint").and_then(Value::as_bool).unwrap_or(false) {
+            let min_wall = args.get("min_wall").and_then(Value::as_f64).unwrap_or(0.01) as f32;
+            let warns: Vec<Value> = crate::cad_inspect::craftsmanship_lint(&self.scene, min_wall)
+                .into_iter()
+                .map(|w| json!({ "kind": format!("{:?}", w.kind), "message": w.message }))
+                .collect();
+            if !warns.is_empty() {
+                out.insert("warnings".into(), Value::Array(warns));
+            }
+        }
+        Ok(tool_text_ok(Value::Object(out)))
+    }
+
+    fn tool_tx(&mut self, args: &Value) -> Result<Value, (i64, String)> {
+        let action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .ok_or_else(|| (ERR_INVALID_PARAMS, "Missing required string parameter \"action\"".to_string()))?;
+        match action {
+            "checkpoint" => {
+                let label = args.get("label").and_then(Value::as_str).unwrap_or("checkpoint");
+                let idx = self.tx_log.checkpoint(&self.scene, label);
+                Ok(tool_text_ok(json!({ "action": "checkpoint", "index": idx, "label": label })))
+            }
+            "rollback" => {
+                let label = args.get("label").and_then(Value::as_str);
+                match self.tx_log.rollback(&mut self.scene, label) {
+                    Ok(restored) => Ok(tool_text_ok(json!({ "action": "rollback", "restored": restored }))),
+                    Err(e) => Ok(tool_text_err(&format!("Rollback failed: {e:?}"))),
+                }
+            }
+            "commit" => {
+                let cleared = self.tx_log.commit();
+                Ok(tool_text_ok(json!({ "action": "commit", "cleared": cleared })))
+            }
+            "list" => {
+                let list: Vec<Value> = self
+                    .tx_log
+                    .list()
+                    .into_iter()
+                    .map(|c| {
+                        json!({
+                            "index": c.index,
+                            "label": c.label,
+                            "objects": c.object_count,
+                            "meshes": c.mesh_count,
+                        })
+                    })
+                    .collect();
+                Ok(tool_text_ok(json!({ "checkpoints": list })))
+            }
+            _ => Err((ERR_INVALID_PARAMS, format!("Unknown tx action: {action}"))),
+        }
+    }
+
+    fn tool_quad_preview(&self, args: &Value) -> Result<Value, (i64, String)> {
+        let width = args.get("width").and_then(Value::as_u64).unwrap_or(640).clamp(128, 1280) as u32;
+        let height = args.get("height").and_then(Value::as_u64).unwrap_or(480).clamp(128, 960) as u32;
+        let view = args.get("view").and_then(Value::as_str).unwrap_or("quad");
+        let png = if view == "quad" {
+            crate::quad_preview::render_quad_png(&self.scene, width, height)
+        } else {
+            let angle = crate::quad_preview::ViewAngle::from_name(view)
+                .ok_or_else(|| (ERR_INVALID_PARAMS, format!("Unknown view angle: {view}")))?;
+            crate::quad_preview::render_view_png(&self.scene, angle, width, height)
+        };
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+        Ok(json!({
+            "content": [
+                { "type": "image", "data": b64, "mimeType": "image/png" },
+                { "type": "text", "text": json!({ "view": view, "width": width, "height": height, "png_bytes": png.len() }).to_string() }
+            ],
+            "isError": false
+        }))
+    }
+
+    fn tool_export_cad(&self, args: &Value) -> Result<Value, (i64, String)> {
+        let fmt = args
+            .get("format")
+            .and_then(Value::as_str)
+            .ok_or_else(|| (ERR_INVALID_PARAMS, "Missing required string parameter \"format\"".to_string()))?;
+        let unit = match args.get("unit").and_then(Value::as_str).unwrap_or("mm") {
+            "m" | "meter" => crate::cad_export::CadUnit::Meter,
+            "cm" | "centimeter" => crate::cad_export::CadUnit::Centimeter,
+            _ => crate::cad_export::CadUnit::Millimeter,
+        };
+        let path = args.get("path").and_then(Value::as_str);
+        match fmt {
+            "step" | "stp" => {
+                let text = crate::cad_export::export_step(&self.scene, unit);
+                if let Some(p) = path {
+                    std::fs::write(p, &text).map_err(|e| (ERR_INTERNAL, format!("Write failed: {e}")))?;
+                    Ok(tool_text_ok(json!({ "format": "step", "unit": unit.label(), "path": p, "bytes": text.len() })))
+                } else {
+                    Ok(tool_text_ok(json!({ "format": "step", "unit": unit.label(), "bytes": text.len(), "data": text })))
+                }
+            }
+            "3mf" => {
+                let bytes = crate::cad_export::export_3mf(&self.scene, unit);
+                if let Some(p) = path {
+                    std::fs::write(p, &bytes).map_err(|e| (ERR_INTERNAL, format!("Write failed: {e}")))?;
+                    Ok(tool_text_ok(json!({ "format": "3mf", "unit": unit.label(), "path": p, "bytes": bytes.len() })))
+                } else {
+                    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+                    Ok(tool_text_ok(json!({ "format": "3mf", "unit": unit.label(), "encoding": "base64", "bytes": bytes.len(), "data": b64 })))
+                }
+            }
+            "svg" => {
+                let svg = crate::cad_export::export_blueprint_svg(&self.scene, unit);
+                if let Some(p) = path {
+                    std::fs::write(p, &svg).map_err(|e| (ERR_INTERNAL, format!("Write failed: {e}")))?;
+                    Ok(tool_text_ok(json!({ "format": "svg", "unit": unit.label(), "path": p, "bytes": svg.len() })))
+                } else {
+                    Ok(tool_text_ok(json!({ "format": "svg", "unit": unit.label(), "bytes": svg.len(), "data": svg })))
+                }
+            }
+            _ => Err((ERR_INVALID_PARAMS, format!("Unsupported CAD format: {fmt} (expected step, 3mf, svg)"))),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1429,6 +1653,70 @@ fn tool_definitions() -> Value {
                 "type": "object",
                 "properties": {
                     "path": { "type": "string", "description": "Optional output .html path." }
+                }
+            }
+        },
+        {
+            "name": "eval_pipe",
+            "description": "Evaluate a declarative Polymour-Pipe CAD script (box | bevel(sel='top_rim') | shell | cut | on) into the live scene with optional 1-turn quad preview and zero-noise craftsmanship lint.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["script"],
+                "properties": {
+                    "script": { "type": "string" },
+                    "lint": { "type": "boolean" },
+                    "quad_preview": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "cad_inspect",
+            "description": "Extract deterministic CAD facts (Euler genus, planar regions, bores/bosses, wall thickness, symmetry), 2D Z cross-sections, pairwise assembly contact graph, and craftsmanship lint.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "part": { "type": "string" },
+                    "section_z": { "type": "number" },
+                    "contacts": { "type": "boolean" },
+                    "lint": { "type": "boolean" },
+                    "min_wall": { "type": "number" }
+                }
+            }
+        },
+        {
+            "name": "tx",
+            "description": "Transactional scene checkpoints: checkpoint, rollback, commit, or list.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                    "action": { "type": "string", "enum": ["checkpoint", "rollback", "commit", "list"] },
+                    "label": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "quad_preview",
+            "description": "Zero-GPU millisecond 4-view (ISO/FRONT/RIGHT/TOP) or single-view studio PNG preview with SSAO-lite and CAD silhouettes.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "view": { "type": "string", "enum": ["quad", "iso", "front", "back", "right", "left", "top"] },
+                    "width": { "type": "integer" },
+                    "height": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "export_cad",
+            "description": "Export the live scene to ISO 10303-21 .step (AP214), .3mf, or a dimensioned 1200x900 vector .svg engineering blueprint.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["format"],
+                "properties": {
+                    "format": { "type": "string", "enum": ["step", "3mf", "svg"] },
+                    "unit": { "type": "string", "enum": ["mm", "cm", "m"] },
+                    "path": { "type": "string" }
                 }
             }
         }

@@ -61,6 +61,10 @@ pub mod mcp;
 pub mod beyond;
 pub mod canvas_export;
 pub mod gpu;
+pub mod pipe_dsl;
+pub mod cad_export;
+pub mod cad_inspect;
+pub mod quad_preview;
 
 pub use math::{Aabb, Mat4, Quat, Vec2, Vec3};
 pub use mesh::{Face, HalfEdgeMesh, Mesh};
