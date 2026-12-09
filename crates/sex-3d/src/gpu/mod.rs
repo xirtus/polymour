@@ -8,9 +8,13 @@
 //!   dispatch bridge targeting `sexgpu-nv` on NVIDIA Ampere (RTX 3070+).
 //! - **CPU fallback**: seamless fallback to `crate::render::render` when no GPU
 //!   backend is compiled or available (headless CI).
+pub mod cwbvh;
 pub mod pack;
+pub mod restir_svgf;
 pub mod satin_backend;
+pub mod sexos_native;
 pub mod shaders;
+pub mod wavefront;
 #[cfg(feature = "gpu-wgpu")]
 pub mod wgpu_backend;
 
