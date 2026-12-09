@@ -276,6 +276,7 @@ impl McpServer {
             "tx" => self.tool_tx(args),
             "quad_preview" => self.tool_quad_preview(args),
             "export_cad" => self.tool_export_cad(args),
+            "import_project" => self.tool_import_project(args),
             _ => Err((ERR_INVALID_PARAMS, format!("Unknown tool: {name}"))),
         }
     }
@@ -1360,6 +1361,55 @@ impl McpServer {
             _ => Err((ERR_INVALID_PARAMS, format!("Unsupported CAD format: {fmt} (expected step, 3mf, svg)"))),
         }
     }
+
+    fn tool_import_project(&mut self, args: &Value) -> Result<Value, (i64, String)> {
+        let engine = args
+            .get("engine")
+            .and_then(Value::as_str)
+            .ok_or_else(|| (ERR_INVALID_PARAMS, "Missing required string parameter \"engine\" (unity|unreal)".to_string()))?;
+        let path_str = args
+            .get("path")
+            .and_then(Value::as_str)
+            .ok_or_else(|| (ERR_INVALID_PARAMS, "Missing required string parameter \"path\"".to_string()))?;
+        let src = std::path::Path::new(path_str);
+        match engine {
+            "unity" => match crate::import_unity::import_unity_project(src) {
+                Ok((scene, report)) => {
+                    self.scene = scene;
+                    Ok(tool_text_ok(json!({
+                        "engine": "unity",
+                        "objects_imported": report.objects_imported,
+                        "meshes_imported": report.meshes_imported,
+                        "materials_imported": report.materials_imported,
+                        "lights_imported": report.lights_imported,
+                        "cameras_imported": report.cameras_imported,
+                        "scripts_found": report.scripts_found.len(),
+                        "warnings": report.warnings,
+                    })))
+                }
+                Err(e) => Ok(tool_text_err(&format!("Unity import error: {e}"))),
+            },
+            "unreal" => match crate::import_unreal::import_unreal_project(src) {
+                Ok((scene, info, report)) => {
+                    self.scene = scene;
+                    Ok(tool_text_ok(json!({
+                        "engine": "unreal",
+                        "engine_association": info.engine_association,
+                        "actors_imported": report.actors_imported,
+                        "meshes_created": report.meshes_created,
+                        "materials_created": report.materials_created,
+                        "lights_created": report.lights_created,
+                        "cameras_created": report.cameras_created,
+                        "uassets_inventoried": report.uasset_summaries.len(),
+                        "blueprint_actors": report.blueprint_actors.len(),
+                        "warnings": report.warnings,
+                    })))
+                }
+                Err(e) => Ok(tool_text_err(&format!("Unreal import error: {e}"))),
+            },
+            _ => Err((ERR_INVALID_PARAMS, format!("Unsupported engine: {engine} (expected unity or unreal)"))),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1716,6 +1766,18 @@ fn tool_definitions() -> Value {
                 "properties": {
                     "format": { "type": "string", "enum": ["step", "3mf", "svg"] },
                     "unit": { "type": "string", "enum": ["mm", "cm", "m"] },
+                    "path": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "import_project",
+            "description": "Import a Unity or Unreal Engine project directory directly into the live Polymour scene and report converted meshes, materials, lights, cameras, and scripts/Blueprints.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["engine", "path"],
+                "properties": {
+                    "engine": { "type": "string", "enum": ["unity", "unreal"] },
                     "path": { "type": "string" }
                 }
             }
